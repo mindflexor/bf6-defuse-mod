@@ -1,4 +1,1 @@
-import { registerKingOfTheHillMode } from './king-of-the-hill-mode/index.ts';
-
-registerKingOfTheHillMode();
-
+import './squad-obliteration/index.ts';

@@ -18,9 +18,9 @@
         "strictNullChecks": true,
         "strictPropertyInitialization": true,
         "target": "ES2022",
-        "types": ["quickjs-types"],
+        "types": ["quickjs-types", "bf6-portal-mod-types"],
         "useDefineForClassFields": true,
         "verbatimModuleSyntax": true
     },
-    "include": ["src/**/*.ts", "src/**/*.d.ts", ".yalc/**/*.ts"]
+    "include": ["src/**/*.ts", ".yalc/**/*.ts"]
 }

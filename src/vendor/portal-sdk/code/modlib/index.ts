@@ -679,7 +679,11 @@ export function ShowEventGameModeMessage(event: mod.Message, target?: mod.Player
 
 export function ShowHighlightedGameModeMessage(event: mod.Message, target?: mod.Player | mod.Team) {
     if (target) {
-        mod.DisplayHighlightedWorldLogMessage(event, target as mod.Player);
+        if (mod.IsType(target, mod.Types.Team)) {
+            mod.DisplayHighlightedWorldLogMessage(event, target as mod.Team);
+        } else {
+            mod.DisplayHighlightedWorldLogMessage(event, target as mod.Player);
+        }
     } else {
         mod.DisplayHighlightedWorldLogMessage(event);
     }

@@ -1,92 +1,86 @@
-# KING OF THE HILL - CCL
+﻿# Squad Obliteration - CCL [DevKit]
 
-Open-source Battlefield 6 Portal King of the Hill mode by Enoc Bernal.
+Open-source Battlefield 6 Portal game mode project for **Squad Obliteration**.
 
-This repository contains the TypeScript source, strings, build scripts, deploy tooling, and optional spatial reference files used to build and publish the KOTH experience.
+This repository contains the TypeScript mode implementation, strings, deployment tooling, and map-authoring artifacts used to build and publish the experience.
 
-## Requirements
+## What This Project Includes
 
-- Node.js 24 or newer
-- An editable Battlefield Portal experience
-- Portal deployment credentials in `.env` when deploying
-
-The Portal SDK typing surface is vendored under `src/vendor/portal-sdk/` so the project does not rely on stale public `mod` type packages.
+- Squad Obliteration active runtime (`src/squad-obliteration/runtime/mode-runtime.ts`)
+- Module-owned event wiring under `src/squad-obliteration/modules/`
+- Archived legacy reference at `src/squad-obliteration/archive/squad-obliteration-mode.v1.ts`
+- Build and deploy workflow via `bf6-portal-bundler` and `@bf6mods/portal`
+- Build-input spatial map data in `spatials/`
+- Minified spatial build artifacts in `dist/spatials/`
+- Godot editor scene and reference artifacts in `godot/`
+- Attribution and proof-of-work files for public sharing
 
 ## Quick Start
 
+1. Install dependencies:
+
 ```bash
 npm install
-npm run build
 ```
 
-The default build creates:
-
-- `dist/bundle.ts`
-- `dist/bundle.strings.json`
-
-Validate the bundle before publishing:
+2. Build bundle + strings + minified build-input spatial artifacts:
 
 ```bash
-npm run typecheck
 npm run build
-npm run check:bundle:symbols
-npm run check:bundle:stringkeys
 ```
 
-## Deploy
-
-Copy `.env.example` to `.env`, then set:
+3. Configure deploy credentials in `.env`:
 
 ```env
-SESSION_ID=""
-AUTH_CODE=""
-MOD_ID=""
+SESSION_ID="..."
+MOD_ID="..."
 ```
 
-`AUTH_CODE` is preferred when available. `SESSION_ID` can be copied from a fresh Portal browser session. `MOD_ID` is the experience id from the Portal editor URL.
-
-Deploy the current bundle:
+4. Deploy to Portal:
 
 ```bash
 npm run deploy
 ```
 
-Version-specific deploy helpers are also available:
-
-```bash
-npm run deploy:patch
-npm run deploy:minor
-npm run deploy:major
-```
-
 ## Repository Layout
 
-- `src/index.ts`: single KOTH entrypoint.
-- `src/king-of-the-hill-mode/`: KOTH mode module and runtime.
-- `src/king-of-the-hill-mode/live/`: active hill, scoring, HUD, world icon, spawn, and scoreboard systems.
-- `src/strings.json`: string table merged into the Portal bundle.
-- `spatials/`: optional spatial reference files for map authoring.
-- `docs/KING_OF_THE_HILL_MODE.md`: rules, object IDs, and authoring notes.
-- `scripts/deploy.js`: Portal upload helper built on `@bf6mods/portal`.
+- `src/index.ts`: mode entrypoint
+- `src/squad-obliteration/index.ts`: composition root
+- `src/squad-obliteration/runtime/mode-runtime.ts`: active gameplay runtime
+- `src/squad-obliteration/zipline-runtime.ts`: zipline ride runtime
+- `src/squad-obliteration/zipline-module.ts`: zipline event wiring
+- `src/squad-obliteration/archive/squad-obliteration-mode.v1.ts`: frozen legacy reference
+- `src/squad-obliteration/modules/`: module installers and direct event subscriptions
+- `src/squad-obliteration/config/zipline.ts`: zipline map/object config
+- `src/strings.json`: localized mode strings
+- `spatials/`: portal spatial JSON files included in `npm run build`
+- `dist/spatials/`: minified spatial JSON output from `npm run build`
+- `godot/levels/`: Godot scene source files used for map authoring
+- `godot/reference/`: Godot/reference-only spatial JSON assets excluded from build and deploy
+- `docs/SQUAD_OBLITERATION_MODE.md`: mode documentation
+- `docs/OPEN_SOURCE_RELEASE_CHECKLIST.md`: OSS publish checklist
+- `AUTHORSHIP.md`: authorship/provenance statement
+- `PROVENANCE.sha256`: file hash snapshot
+- `CREDITS.md`: contribution and attribution details
 
-## Development
+## Documentation
 
-The KOTH module is registered through `registerKingOfTheHillMode()` and is intentionally the only mode exposed by this repo. Keep new gameplay work under `src/king-of-the-hill-mode/` and keep public docs focused on this mode.
+- Mode documentation: [docs/SQUAD_OBLITERATION_MODE.md](docs/SQUAD_OBLITERATION_MODE.md)
+- Open-source release checklist: [docs/OPEN_SOURCE_RELEASE_CHECKLIST.md](docs/OPEN_SOURCE_RELEASE_CHECKLIST.md)
+- Authorship statement: [AUTHORSHIP.md](AUTHORSHIP.md)
+- Credits: [CREDITS.md](CREDITS.md)
 
-Useful commands:
+## Zipline Authoring
 
-```bash
-npm run typecheck
-npm run lint
-npm run build
-npm run check:bundle:symbols
-npm run check:bundle:stringkeys
-```
+The zipline module is bundled into the main SQO script, but it stays inert until you add real IDs in `src/squad-obliteration/config/zipline.ts`.
+Configure one shared interact point under `ZIPLINE_CONFIG.interactPointId`, then add each zipline under `ZIPLINE_CONFIG.ziplines` with its own `areaTriggerId` and `anchorObjectId`.
 
-## Credits
+Map objects for ziplines are authored manually in Godot and exported through the spatial JSON workflow. `npm run build` minifies only the build-input Portal spatial JSON files under `spatials/` into `dist/spatials/`. Reference assets under `godot/reference/`, including `MF_Cairo_SQOMCOMS.spatial.json`, stay out of build and deploy, while `npm run deploy` still uploads only `dist/bundle.ts` and `dist/bundle.strings.json` to Portal.
 
-Primary KOTH mode and project integration: Enoc Bernal.
+## Attribution
 
-Template and tooling foundation: Mike De Luca, including the BF6 Portal TypeScript template, `bf6-portal-utils`, and bundling workflow used by this project.
+Attribution and contribution boundaries are documented in [CREDITS.md](CREDITS.md).
 
-Additional legacy gameplay logic inspiration is listed in `CREDITS.md`.
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).

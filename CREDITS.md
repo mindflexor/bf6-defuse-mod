@@ -1,14 +1,14 @@
-# Credits
+﻿# Credits
 
 ## Primary Author
 
-- **Enoc Bernal** (mindflexor): King of the Hill mode implementation, project integration, documentation, and public repository maintenance.
+- **Enoc Bernal** (mindflexor): Primary author of the Squad Obliteration mode implementation and project integration.
 
 ## Template and Utilities Foundation
 
-- **Mike De Luca**: BF6 Portal TypeScript template foundation, `bf6-portal-utils`, and the bundling workflow used to build the TypeScript source into Portal-ready script and strings files.
+- **Michael De Luca**: Battlefield 6 Portal TypeScript template foundation and supporting utility ecosystem.
 
-## Additional Inspiration
+## Legacy Logic Inspiration and Contributions
 
 - BattlefieldDad
 - Mancour
@@ -17,4 +17,4 @@
 
 ## Notes
 
-This repository is now scoped to the King of the Hill mode only. Third-party template and utility source is consumed through npm packages and credited here instead of being vendored into the repository.
+This project includes original Squad Obliteration mode work by Enoc Bernal, built using the template/tooling ecosystem credited above.

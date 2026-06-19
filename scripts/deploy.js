@@ -8,17 +8,11 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const BLACKLIST = ['911', '69', '420', '88', '666'];
-const UNAUTHENTICATED_CODE = 16;
-const MOD_ID_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** True if the version string (with dots removed) contains any blacklisted substring. */
 const isVersionBlacklisted = (version) => {
     const withoutDots = version.replace(/\./g, '');
     return BLACKLIST.some((s) => withoutDots.includes(s));
-};
-
-const normalizeEnvValue = (value) => {
-    return typeof value === 'string' ? value.trim() : '';
 };
 
 const fileContentsToBase64 = (filePath, isJson = false) => {
@@ -28,26 +22,26 @@ const fileContentsToBase64 = (filePath, isJson = false) => {
 
 const createTsAttachment = (filePath, version = '1.0.0') => {
     return {
-        id: crypto.randomUUID().toString(),
+        id: crypto.randomUUID().toString(), // Random UUID for the attachment
         version,
-        filename: `${path.parse(filePath).name}.ts`,
+        filename: `${path.parse(filePath).name}.ts`, // File name with .ts extension
         isProcessable: true,
-        processingStatus: 2,
+        processingStatus: 2, // TODO: maybe 0 or 1?
         attachmentData: { original: fileContentsToBase64(filePath) },
-        attachmentType: 2,
+        attachmentType: 2, // TypeScript attachment type
         errors: [],
     };
 };
 
 const createStringsAttachment = (filePath, version = '1.0.0') => {
     return {
-        id: crypto.randomUUID().toString(),
+        id: crypto.randomUUID().toString(), // Random UUID for the attachment
         version,
-        filename: `${path.parse(filePath).name}.json`,
+        filename: `${path.parse(filePath).name}.json`, // File name with .ts extension
         isProcessable: true,
-        processingStatus: 2,
+        processingStatus: 2, // TODO: maybe 0 or 1?
         attachmentData: { original: fileContentsToBase64(filePath, true) },
-        attachmentType: 4,
+        attachmentType: 4, // Strings attachment type
         errors: [],
     };
 };
@@ -74,6 +68,8 @@ const updateAttachments = (attachments, codeFilePath, stringsFilePath, version) 
         next.push(attachment);
     }
 
+    // Some experiences can return without attachments in playElementDesign.
+    // Ensure both script and strings attachments are always present for update.
     if (!hasTsAttachment) {
         next.push(createTsAttachment(codeFilePath, version));
     }
@@ -100,6 +96,7 @@ const parseArgs = () => {
             const value = argv[++i];
 
             if (value !== 'patch' && value !== 'minor' && value !== 'major') continue;
+
             versionBump = value;
         }
     }
@@ -109,6 +106,7 @@ const parseArgs = () => {
 
 const bumpVersion = (version, versionBump) => {
     const parts = version.split('.').map((s) => parseInt(s, 10) || 0);
+
     let [major = 0, minor = 0, patch = 0] = parts;
     let candidate;
 
@@ -133,23 +131,6 @@ const bumpVersion = (version, versionBump) => {
     return candidate;
 };
 
-const isUnauthenticatedError = (err) => {
-    const code = Number(err?.code);
-    const message = String(err?.rawMessage ?? err?.message ?? '');
-    return code === UNAUTHENTICATED_CODE || /\[unauthenticated\]/i.test(message);
-};
-
-const getDeployErrorMessage = (err) => {
-    return String(err?.rawMessage ?? err?.message ?? err);
-};
-
-const printAuthRemediation = () => {
-    console.error('  Authentication failed (gRPC code 16: unauthenticated).');
-    console.error('  Refresh SESSION_ID from a fresh https://portal.battlefield.com session and retry.');
-    console.error('  Ensure the logged-in account can access the experience for MOD_ID.');
-    console.error('  Optional: set AUTH_CODE in .env to authenticate directly via auth code.');
-};
-
 const packageJsonPath = path.join(process.cwd(), 'package.json');
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 const experienceName = packageJson.experienceName ?? 'My Experience';
@@ -158,66 +139,26 @@ const currentVersion = packageJson.version ?? '0.0.0';
 const { scriptPath, stringsPath, versionBump } = parseArgs();
 const newVersion = bumpVersion(currentVersion, versionBump);
 
-const sessionId = normalizeEnvValue(process.env.SESSION_ID);
-const authCode = normalizeEnvValue(process.env.AUTH_CODE);
-const modId = normalizeEnvValue(process.env.MOD_ID);
-
-const missingAuthInputs = !sessionId && !authCode;
-if (missingAuthInputs) {
-    throw new Error(
-        'Missing credentials: set SESSION_ID or AUTH_CODE in .env before deploying.'
-    );
-}
-
-if (!modId) {
-    throw new Error('Missing MOD_ID in .env.');
-}
-
-if (!MOD_ID_UUID_REGEX.test(modId)) {
-    throw new Error(
-        `MOD_ID "${modId}" is not a valid UUID. Copy the id query param from your Portal experience URL.`
-    );
-}
-
-const authSource = authCode ? 'AUTH_CODE' : 'SESSION_ID';
-
 console.log('');
 console.log('  Deploy');
-console.log('  -----------------------------------------');
+console.log('  ─────────────────────────────────────────');
 console.log('  Script:     ', scriptPath);
 console.log('  Strings:    ', stringsPath);
-console.log('  Version:    ', currentVersion, '->', newVersion, `(${versionBump})`);
+console.log('  Version:    ', currentVersion, '→', newVersion, `(${versionBump})`);
 console.log('  Experience: ', `${experienceName} v${newVersion}`);
-console.log('  Auth via:   ', authSource);
-console.log('  -----------------------------------------');
+console.log('  ─────────────────────────────────────────');
 console.log('');
 
-const authOptions = authCode
-    ? { authCode, ...(sessionId ? { sessionId } : {}) }
-    : { sessionId };
+const sessionId = process.env.SESSION_ID;
+const modId = process.env.MOD_ID;
 
-process.stdout.write('  Configuring auth context...');
-const clients = await new Clients().authenticate(authOptions);
-process.stdout.write(`\r\x1b[K  Session context configured via ${authSource}.\n`);
+process.stdout.write('  Authenticating…');
+const clients = await new Clients().authenticate({
+    sessionId,
+});
+process.stdout.write('\r\x1b[K  Authenticated.');
 
-process.stdout.write('  Verifying authentication...');
-try {
-    await clients.play.getOwnedPlayElements({
-        publishStates: [1, 2, 4],
-        includeDenied: true,
-    });
-    process.stdout.write('\r\x1b[K  Authentication verified.\n');
-} catch (err) {
-    process.stdout.write('\r\x1b[K');
-    console.error('');
-    if (isUnauthenticatedError(err)) {
-        printAuthRemediation();
-        process.exit(1);
-    }
-    throw err;
-}
-
-process.stdout.write('  Fetching experience...');
+process.stdout.write('  Fetching experience…');
 const { playElement, playElementDesign } = await clients.play.getPlayElement({
     id: modId,
     includeDenied: true,
@@ -226,13 +167,14 @@ const { playElement, playElementDesign } = await clients.play.getPlayElement({
 if (!playElement || !playElementDesign) {
     throw new Error(
         `Could not load play element for MOD_ID "${modId}". ` +
-            'Verify MOD_ID is copied from your Portal experience editor URL (id query param) and credentials are current.'
+            `Verify MOD_ID is copied from your Portal experience editor page (id query param) and SESSION_ID is current.`
     );
 }
 
 process.stdout.write(`\r\x1b[K  Fetched: ${playElement.name ?? playElement.id ?? modId}\n`);
 
 const targetPlayElementId = playElement?.id ?? modId;
+
 const newAttachments = updateAttachments(playElementDesign?.attachments, scriptPath, stringsPath, newVersion);
 
 const updatedPlayElement = {
@@ -251,7 +193,8 @@ const updatedPlayElement = {
     attachments: newAttachments,
 };
 
-process.stdout.write(`  Updating experience to version ${newVersion} (this may take up to 10 seconds)...`);
+process.stdout.write(`  Updating experience to version ${newVersion} (this may take up to 10 seconds)…`);
+
 const updateStart = Date.now();
 
 try {
@@ -279,22 +222,17 @@ try {
     const elapsed = ((Date.now() - updateStart) / 1000).toFixed(1);
     process.stdout.write(`\r\x1b[K  ✓ Update complete to version ${newVersion} in ${elapsed} seconds.\n`);
 
-    process.stdout.write('  Writing package.json...');
+    process.stdout.write('  Writing package.json…');
     packageJson.experienceName = experienceName;
     packageJson.version = newVersion;
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 4) + '\n');
-    process.stdout.write('\r\x1b[K  ✓ package.json updated.\n');
+    process.stdout.write(`\r\x1b[K  ✓ package.json updated.\n`);
     console.log('  Done.');
 } catch (err) {
     const elapsed = ((Date.now() - updateStart) / 1000).toFixed(1);
     process.stdout.write(`\r\x1b[K  ✗ Update failed after ${elapsed} seconds.\n`);
     console.error('');
-
-    if (isUnauthenticatedError(err)) {
-        printAuthRemediation();
-    } else {
-        console.error('  Error:', getDeployErrorMessage(err));
-    }
+    console.error('  Error:', err?.message ?? String(err));
 
     if (err?.stack) {
         console.error('');

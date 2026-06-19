@@ -3,6 +3,16 @@ import tseslint from 'typescript-eslint';
 import prettierConfig from 'eslint-config-prettier';
 
 export default [
+    {
+        ignores: [
+            'node_modules/**',
+            'src/modlib/**',
+            'dist/**',
+            'bf6-portal-utils-master/**',
+            'src/squad-obliteration/archive/**',
+            'src/squad-obliteration/legacy/**',
+        ],
+    },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
     prettierConfig,
@@ -59,8 +69,5 @@ export default [
                 setTimeout: 'readonly',
             },
         },
-    },
-    {
-        ignores: ['node_modules/**', 'src/modlib/**', 'dist/**'],
     },
 ];
