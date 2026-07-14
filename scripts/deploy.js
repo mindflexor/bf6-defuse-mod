@@ -47,38 +47,11 @@ const createStringsAttachment = (filePath, version = '1.0.0') => {
 };
 
 const updateAttachments = (attachments, codeFilePath, stringsFilePath, version) => {
-    const existing = Array.isArray(attachments) ? attachments : [];
-    const next = [];
-    let hasTsAttachment = false;
-    let hasStringsAttachment = false;
-
-    for (const attachment of existing) {
-        if (attachment?.attachmentType === 2) {
-            next.push(createTsAttachment(codeFilePath, version));
-            hasTsAttachment = true;
-            continue;
-        }
-
-        if (attachment?.attachmentType === 4) {
-            next.push(createStringsAttachment(stringsFilePath, version));
-            hasStringsAttachment = true;
-            continue;
-        }
-
-        next.push(attachment);
-    }
-
-    // Some experiences can return without attachments in playElementDesign.
-    // Ensure both script and strings attachments are always present for update.
-    if (!hasTsAttachment) {
-        next.push(createTsAttachment(codeFilePath, version));
-    }
-
-    if (!hasStringsAttachment) {
-        next.push(createStringsAttachment(stringsFilePath, version));
-    }
-
-    return next;
+    return attachments.map((attachment) => {
+        if (attachment.attachmentType === 2) return createTsAttachment(codeFilePath, version);
+        if (attachment.attachmentType === 4) return createStringsAttachment(stringsFilePath, version);
+        return attachment;
+    });
 };
 
 const parseArgs = () => {
@@ -163,22 +136,12 @@ const { playElement, playElementDesign } = await clients.play.getPlayElement({
     id: modId,
     includeDenied: true,
 });
-
-if (!playElement || !playElementDesign) {
-    throw new Error(
-        `Could not load play element for MOD_ID "${modId}". ` +
-            `Verify MOD_ID is copied from your Portal experience editor page (id query param) and SESSION_ID is current.`
-    );
-}
-
-process.stdout.write(`\r\x1b[K  Fetched: ${playElement.name ?? playElement.id ?? modId}\n`);
-
-const targetPlayElementId = playElement?.id ?? modId;
+process.stdout.write(`\r\x1b[K  Fetched: ${playElement?.name ?? modId}\n`);
 
 const newAttachments = updateAttachments(playElementDesign?.attachments, scriptPath, stringsPath, newVersion);
 
 const updatedPlayElement = {
-    id: targetPlayElementId,
+    id: modId,
     name: `${experienceName} v${newVersion}`,
     description: playElement?.description,
     designMetadata: playElementDesign?.designMetadata,
@@ -203,20 +166,7 @@ try {
     for (const attachment of result.playElementDesign?.attachments ?? []) {
         const errorCount = attachment.errors?.length ?? 0;
 
-        if (errorCount > 0) {
-            console.error('');
-            console.error(`  ${attachment.filename} errors (${errorCount}):`);
-            for (const [index, error] of attachment.errors.slice(0, 20).entries()) {
-                const line = error?.line ?? '?';
-                const column = error?.character ?? '?';
-                const message = error?.text ?? JSON.stringify(error);
-                console.error(`  ${index + 1}. [${line}:${column}] ${message}`);
-            }
-            if (errorCount > 20) {
-                console.error(`  ...and ${errorCount - 20} more`);
-            }
-            throw new Error(`${attachment.filename} has ${errorCount} errors.`);
-        }
+        if (errorCount > 0) throw new Error(`${attachment.filename} has ${errorCount} errors.`);
     }
 
     const elapsed = ((Date.now() - updateStart) / 1000).toFixed(1);

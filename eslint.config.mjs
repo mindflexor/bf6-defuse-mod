@@ -3,16 +3,6 @@ import tseslint from 'typescript-eslint';
 import prettierConfig from 'eslint-config-prettier';
 
 export default [
-    {
-        ignores: [
-            'node_modules/**',
-            'src/modlib/**',
-            'dist/**',
-            'bf6-portal-utils-master/**',
-            'src/squad-obliteration/archive/**',
-            'src/squad-obliteration/legacy/**',
-        ],
-    },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
     prettierConfig,
@@ -42,14 +32,28 @@ export default [
         },
     },
     {
-        files: ['**/*.js'],
+        files: ['**/*.{js,mjs,cjs}'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',
             globals: {
                 console: 'readonly',
                 process: 'readonly',
+                Buffer: 'readonly',
             },
+        },
+    },
+    {
+        files: ['**/*.cjs'],
+        languageOptions: {
+            sourceType: 'commonjs',
+            globals: {
+                require: 'readonly',
+                module: 'readonly',
+            },
+        },
+        rules: {
+            '@typescript-eslint/no-require-imports': 'off',
         },
     },
     {
@@ -69,5 +73,17 @@ export default [
                 setTimeout: 'readonly',
             },
         },
+    },
+    {
+        ignores: [
+            'node_modules/**',
+            'src/modlib/**',
+            'src/vendor/**',
+            'tools/modsim/vendor/**',
+            'tools/modsim/.build/**',
+            'tools/modsim/.run/**',
+            'dist/**',
+            '.ai/**',
+        ],
     },
 ];

@@ -22,5 +22,6 @@
         "useDefineForClassFields": true,
         "verbatimModuleSyntax": true
     },
-    "include": ["src/**/*.ts", ".yalc/**/*.ts"]
+    "include": ["src/**/*.ts", ".yalc/**/*.ts"],
+    "exclude": ["src/vendor/**"]
 }

@@ -41,7 +41,7 @@ export class DebugTool {
                 message: mod.Message(mod.stringkeys.debugTool.buttons.toggleStaticLogger),
                 textSize: 20,
                 textColor: UI.COLORS.BF_GREEN_BRIGHT,
-                onClickUp: async (_player: mod.Player): Promise<void> => {
+                onClick: async (player: mod.Player): Promise<void> => {
                     this._staticLogger.toggle();
                 },
             },
@@ -56,7 +56,7 @@ export class DebugTool {
                 message: mod.Message(mod.stringkeys.debugTool.buttons.toggleDynamicLogger),
                 textSize: 20,
                 textColor: UI.COLORS.BF_GREEN_BRIGHT,
-                onClickUp: async (_player: mod.Player): Promise<void> => {
+                onClick: async (player: mod.Player): Promise<void> => {
                     this._dynamicLogger.toggle();
                 },
             },
@@ -71,7 +71,7 @@ export class DebugTool {
                 message: mod.Message(mod.stringkeys.debugTool.buttons.clearStaticLogger),
                 textSize: 20,
                 textColor: UI.COLORS.BF_GREEN_BRIGHT,
-                onClickUp: async (_player: mod.Player): Promise<void> => {
+                onClick: async (player: mod.Player): Promise<void> => {
                     this._staticLogger.clear();
                 },
             },
@@ -86,7 +86,7 @@ export class DebugTool {
                 message: mod.Message(mod.stringkeys.debugTool.buttons.clearDynamicLogger),
                 textSize: 20,
                 textColor: UI.COLORS.BF_GREEN_BRIGHT,
-                onClickUp: async (_player: mod.Player): Promise<void> => {
+                onClick: async (player: mod.Player): Promise<void> => {
                     this._dynamicLogger.clear();
                 },
             },
@@ -101,7 +101,7 @@ export class DebugTool {
                 message: mod.Message(mod.stringkeys.debugTool.buttons.close),
                 textSize: 20,
                 textColor: UI.COLORS.BF_RED_BRIGHT,
-                onClickUp: async (player: mod.Player): Promise<void> => {
+                onClick: async (player: mod.Player): Promise<void> => {
                     mod.EnableUIInputMode(false, player);
                     this._debugMenu.hide();
                 },
@@ -111,7 +111,7 @@ export class DebugTool {
         const debugConfig: UIContainer.Params = {
             receiver: player,
             width: options?.debugMenu?.width ?? 300,
-            height: options?.debugMenu?.height ?? 300,
+            height: options?.debugMenu?.height ?? 100,
             anchor: mod.UIAnchor.Center,
             bgColor: UI.COLORS.BLACK,
             bgFill: mod.UIBgFill.Blur,
@@ -180,7 +180,7 @@ export class DebugTool {
         this._debugMenu.delete();
     }
 
-    public addDebugMenuButton(text: mod.Message, onClick: (player: mod.Player) => Promise<void>): void {
+    public addDebugMenuButton(text: mod.Message, onClick: (player: mod.Player) => Promise<void> | void): void {
         const requiredHeight = (this._debugMenu.children.length + 1) * 20; // If we include the new button.
 
         if (requiredHeight > this._debugMenu.height) {
@@ -198,7 +198,7 @@ export class DebugTool {
             message: text,
             textSize: 20,
             textColor: UI.COLORS.BF_GREEN_BRIGHT,
-            onClickUp: onClick,
+            onClick,
             parent: this._debugMenu,
             receiver: this._player,
         });

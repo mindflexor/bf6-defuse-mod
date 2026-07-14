@@ -1,86 +1,46 @@
-﻿# Squad Obliteration - CCL [DevKit]
+# DEFUSE
 
-Open-source Battlefield 6 Portal game mode project for **Squad Obliteration**.
+BF4-style DEFUSE for Battlefield Portal, built in TypeScript. The mode supports 5v5 capacity, six fixed rounds, a side swap after round three, one successful revive per player per round, a carried Bomb, two native M-COM sites, and team-only spectator cameras.
 
-This repository contains the TypeScript mode implementation, strings, deployment tooling, and map-authoring artifacts used to build and publish the experience.
+## Rules
 
-## What This Project Includes
+- Team 1 attacks rounds 1–3; Team 2 attacks rounds 4–6.
+- Every match plays all six rounds. The higher score wins; 3–3 is a draw.
+- Deployment is 30 seconds, live play is 180 seconds, round result is five seconds, and redeploy is five seconds.
+- Attackers win by destroying an armed M-COM or eliminating all defenders.
+- Defenders win by defusing, eliminating all attackers before the Bomb is armed, or surviving the unarmed live clock.
+- An armed 60-second fuse continues after the live clock or attacker elimination.
+- A player can be successfully revived once per round. Their next lethal death is final and enters team-only spectator mode.
 
-- Squad Obliteration active runtime (`src/squad-obliteration/runtime/mode-runtime.ts`)
-- Module-owned event wiring under `src/squad-obliteration/modules/`
-- Archived legacy reference at `src/squad-obliteration/archive/squad-obliteration-mode.v1.ts`
-- Build and deploy workflow via `bf6-portal-bundler` and `@bf6mods/portal`
-- Build-input spatial map data in `spatials/`
-- Minified spatial build artifacts in `dist/spatials/`
-- Godot editor scene and reference artifacts in `godot/`
-- Attribution and proof-of-work files for public sharing
+## Development
 
-## Quick Start
-
-1. Install dependencies:
+Requires Node.js 24+ and .NET SDK 10+.
 
 ```bash
 npm install
-```
-
-2. Build bundle + strings + minified build-input spatial artifacts:
-
-```bash
+npm run typecheck
+npm run lint
 npm run build
+npm run minify-spatials
+npm run modsim
 ```
 
-3. Configure deploy credentials in `.env`:
+`npm run build` creates and slims `dist/bundle.ts`, emits `dist/bundle.strings.json`, and checks top-level symbols and string keys. `npm run minify-spatials` builds the vendored source-only .NET minifier and writes minified exports under `dist/spatials`. `npm run modsim` uses the vendored SDK 1.3.3 simulator with test-only Bomb/revive shims and enforces the 400-call frame budget and 500-call hard ceiling.
 
-```env
-SESSION_ID="..."
-MOD_ID="..."
-```
-
-4. Deploy to Portal:
+Deploy commands are preserved, but deployment is never part of local validation:
 
 ```bash
 npm run deploy
 ```
 
-## Repository Layout
+## Spatial export required
 
-- `src/index.ts`: mode entrypoint
-- `src/squad-obliteration/index.ts`: composition root
-- `src/squad-obliteration/runtime/mode-runtime.ts`: active gameplay runtime
-- `src/squad-obliteration/zipline-runtime.ts`: zipline ride runtime
-- `src/squad-obliteration/zipline-module.ts`: zipline event wiring
-- `src/squad-obliteration/archive/squad-obliteration-mode.v1.ts`: frozen legacy reference
-- `src/squad-obliteration/modules/`: module installers and direct event subscriptions
-- `src/squad-obliteration/config/zipline.ts`: zipline map/object config
-- `src/strings.json`: localized mode strings
-- `spatials/`: portal spatial JSON files included in `npm run build`
-- `dist/spatials/`: minified spatial JSON output from `npm run build`
-- `godot/levels/`: Godot scene source files used for map authoring
-- `godot/reference/`: Godot/reference-only spatial JSON assets excluded from build and deploy
-- `docs/SQUAD_OBLITERATION_MODE.md`: mode documentation
-- `docs/OPEN_SOURCE_RELEASE_CHECKLIST.md`: OSS publish checklist
-- `AUTHORSHIP.md`: authorship/provenance statement
-- `PROVENANCE.sha256`: file hash snapshot
-- `CREDITS.md`: contribution and attribution details
+The checked-in spatial files predate DEFUSE and are not playable contracts. Runtime initialization validates every required object and stops with an object-specific error when the map does not match [DEFUSE_MODE.md](./DEFUSE_MODE.md).
 
-## Documentation
+The stale template thumbnail was removed. Add a new `src/thumbnail.png` only when DEFUSE artwork is ready.
 
-- Mode documentation: [docs/SQUAD_OBLITERATION_MODE.md](docs/SQUAD_OBLITERATION_MODE.md)
-- Open-source release checklist: [docs/OPEN_SOURCE_RELEASE_CHECKLIST.md](docs/OPEN_SOURCE_RELEASE_CHECKLIST.md)
-- Authorship statement: [AUTHORSHIP.md](AUTHORSHIP.md)
-- Credits: [CREDITS.md](CREDITS.md)
+## SDK references
 
-## Zipline Authoring
+The exact Portal SDK 1.3.3 `modlib` and type index are vendored under `src/vendor/portal-sdk/` for API reference. Runtime types use `bf6-portal-mod-types` 3.3.1.
 
-The zipline module is bundled into the main SQO script, but it stays inert until you add real IDs in `src/squad-obliteration/config/zipline.ts`.
-Configure one shared interact point under `ZIPLINE_CONFIG.interactPointId`, then add each zipline under `ZIPLINE_CONFIG.ziplines` with its own `areaTriggerId` and `anchorObjectId`.
-
-Map objects for ziplines are authored manually in Godot and exported through the spatial JSON workflow. `npm run build` minifies only the build-input Portal spatial JSON files under `spatials/` into `dist/spatials/`. Reference assets under `godot/reference/`, including `MF_Cairo_SQOMCOMS.spatial.json`, stay out of build and deploy, while `npm run deploy` still uploads only `dist/bundle.ts` and `dist/bundle.strings.json` to Portal.
-
-## Attribution
-
-Attribution and contribution boundaries are documented in [CREDITS.md](CREDITS.md).
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+Version: `0.3.1` · License: MIT

@@ -2,6 +2,12 @@ node_modules
 .yalc
 yalc.lock
 dist
+package-lock.json
 .DS_Store
 .env
+.ai/sqo-ref/
 extension/build
+tools/portal-spatial-minifier/bin/
+tools/portal-spatial-minifier/obj/
+tools/modsim/.build/
+tools/modsim/.run/
